@@ -1,0 +1,8 @@
+{
+  "name": "Archer Legends 3D",
+  "description": "3D castle defense archery game for mobile touchscreens featuring waves of goblins, armored knights, giant bosses, glowing arrows, upgrades, special skills, and Google Keep battle chronicles.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
