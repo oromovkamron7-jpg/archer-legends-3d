@@ -9,6 +9,7 @@ import {
   Gem,
   Hammer,
   Map as MapIcon,
+  PlayCircle,
   Shield,
   Sparkles,
   Swords,
@@ -42,6 +43,9 @@ interface UpgradeShopDrawerProps {
     currency: 'gold' | 'diamonds',
   ) => void;
   onExchangeDiamonds: () => void;
+  onWatchAdForGold: () => void;
+  adLoading: boolean;
+  adFeedback: { kind: 'success' | 'error'; text: string } | null;
   onClose: () => void;
 }
 
@@ -61,6 +65,9 @@ export const UpgradeShopDrawer: React.FC<UpgradeShopDrawerProps> = ({
   onBuyUpgrade,
   onBuyOrEquipItem,
   onExchangeDiamonds,
+  onWatchAdForGold,
+  adLoading,
+  adFeedback,
   onClose,
 }) => {
   const [activeTab, setActiveTab] = useState<ShopTabId>(
@@ -218,6 +225,45 @@ export const UpgradeShopDrawer: React.FC<UpgradeShopDrawerProps> = ({
 
         {/* Scrollable Tab Content */}
         <div className="flex-1 overflow-y-auto p-3.5 space-y-2.5">
+          {/* AdsGram Rewarded Video Bar */}
+          <div className="rounded-xl bg-[#142034] border border-emerald-400/30 p-3 space-y-2">
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="w-10 h-10 rounded-xl bg-emerald-500/15 border border-emerald-400/35 flex items-center justify-center shrink-0">
+                  <PlayCircle className="w-5 h-5 text-emerald-300" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-sm font-semibold text-white truncate">
+                    Free Battle Gold
+                  </div>
+                  <div className="text-xs text-emerald-300 font-mono-num">
+                    Watch short video · +100 Gold
+                  </div>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={onWatchAdForGold}
+                disabled={adLoading}
+                className="min-h-[42px] px-3 rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-slate-950 text-xs font-bold inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap active:scale-[0.97] transition-all"
+              >
+                <PlayCircle className="w-3.5 h-3.5" />
+                <span>{adLoading ? 'Loading Ad...' : 'Watch Ad (+100 Gold)'}</span>
+              </button>
+            </div>
+            {adFeedback && (
+              <div
+                className={`rounded-lg px-2.5 py-1.5 text-xs ${
+                  adFeedback.kind === 'success'
+                    ? 'bg-emerald-950/80 text-emerald-200 border border-emerald-500/30'
+                    : 'bg-rose-950/80 text-rose-200 border border-rose-500/30'
+                }`}
+              >
+                {adFeedback.text}
+              </div>
+            )}
+          </div>
+
           {activeTab === 'castle' && (
             <>
               {!isPlaying && (

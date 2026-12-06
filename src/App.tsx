@@ -7,6 +7,11 @@ import { UpgradeShopDrawer } from './components/UpgradeShopDrawer';
 import { DEFAULT_INVENTORY } from './game/catalog';
 import { ArcherGameEngine } from './game/engine';
 import type { FloatingTextEvent, HudSnapshot, ShopTabId, SkillId, UpgradeId } from './game/types';
+import {
+  formatAdsgramError,
+  getAdsgramController,
+  showAdsgramRewardedAd,
+} from './services/adsgram';
 
 const INITIAL_HUD: HudSnapshot = {
   phase: 'title',
@@ -58,6 +63,10 @@ export default function App() {
   const [notesOpen, setNotesOpen] = useState(false);
   const [manualPause, setManualPause] = useState(false);
   const [contextLost, setContextLost] = useState(false);
+  const [adLoading, setAdLoading] = useState(false);
+  const [adFeedback, setAdFeedback] = useState<{ kind: 'success' | 'error'; text: string } | null>(
+    null,
+  );
 
   // Telegram Mini App integration (safe no-op outside Telegram)
   useEffect(() => {
@@ -80,6 +89,9 @@ export default function App() {
       tg.setHeaderColor?.('#0b0f17');
       tg.setBackgroundColor?.('#0b0f17');
     }
+
+    // Pre-initialize AdsGram controller with Block ID "63856" when script is ready
+    getAdsgramController();
   }, []);
 
   // Mount Three.js engine once in isolated ref container
@@ -169,6 +181,58 @@ export default function App() {
     engineRef.current?.exchangeDiamondsForGold();
   }, []);
 
+  const handleWatchAdForGold = useCallback(() => {
+    if (adLoading) return;
+    setAdLoading(true);
+    setAdFeedback(null);
+
+    showAdsgramRewardedAd()
+      .then((result) => {
+        if (result && !result.error) {
+          engineRef.current?.grantAdGoldReward(100);
+          setAdFeedback({ kind: 'success', text: 'Reward claimed: +100 Gold added!' });
+        } else {
+          setAdFeedback({
+            kind: 'error',
+            text: result?.description || 'Ad did not complete. No reward granted.',
+          });
+        }
+      })
+      .catch((err: unknown) => {
+        setAdFeedback({ kind: 'error', text: formatAdsgramError(err) });
+      })
+      .finally(() => {
+        setAdLoading(false);
+      });
+  }, [adLoading]);
+
+  const handleWatchAdRevive = useCallback(() => {
+    if (adLoading) return;
+    setAdLoading(true);
+    setAdFeedback(null);
+
+    showAdsgramRewardedAd()
+      .then((result) => {
+        if (result && !result.error) {
+          setShopOpen(false);
+          setNotesOpen(false);
+          setManualPause(false);
+          engineRef.current?.reviveCastleFromAd(100);
+        } else {
+          setAdFeedback({
+            kind: 'error',
+            text: result?.description || 'Ad did not complete. Castle was not revived.',
+          });
+        }
+      })
+      .catch((err: unknown) => {
+        setAdFeedback({ kind: 'error', text: formatAdsgramError(err) });
+      })
+      .finally(() => {
+        setAdLoading(false);
+      });
+  }, [adLoading]);
+
   const handleUseSkill = useCallback((id: SkillId) => {
     engineRef.current?.triggerSkill(id);
   }, []);
@@ -244,13 +308,22 @@ export default function App() {
       <GameOverlays
         hud={effectiveHudForOverlays}
         floatingTexts={floatingTexts}
-        onStart={handleStart}
+        onStart={() => {
+          setAdFeedback(null);
+          handleStart();
+        }}
         onResume={handleResume}
-        onOpenShop={() => handleOpenShop(hud.phase === 'playing' ? 'castle' : 'heroes')}
+        onOpenShop={() => {
+          setAdFeedback(null);
+          handleOpenShop(hud.phase === 'playing' ? 'castle' : 'heroes');
+        }}
         onOpenNotes={() => {
           setShopOpen(false);
           setNotesOpen(true);
         }}
+        onWatchAdRevive={handleWatchAdRevive}
+        adLoading={adLoading}
+        adFeedback={adFeedback}
       />
 
       <UpgradeShopDrawer
@@ -260,7 +333,13 @@ export default function App() {
         onBuyUpgrade={handleBuyUpgrade}
         onBuyOrEquipItem={handleBuyOrEquipItem}
         onExchangeDiamonds={handleExchangeDiamonds}
-        onClose={() => setShopOpen(false)}
+        onWatchAdForGold={handleWatchAdForGold}
+        adLoading={adLoading}
+        adFeedback={adFeedback}
+        onClose={() => {
+          setAdFeedback(null);
+          setShopOpen(false);
+        }}
       />
 
       <KeepNotesDrawer

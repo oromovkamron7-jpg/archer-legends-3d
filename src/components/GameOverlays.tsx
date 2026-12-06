@@ -3,6 +3,7 @@ import {
   BookMarked,
   Gem,
   Play,
+  PlayCircle,
   RotateCcw,
   ShieldAlert,
   ShoppingBag,
@@ -20,6 +21,9 @@ interface GameOverlaysProps {
   onResume: () => void;
   onOpenShop: () => void;
   onOpenNotes: () => void;
+  onWatchAdRevive: () => void;
+  adLoading: boolean;
+  adFeedback: { kind: 'success' | 'error'; text: string } | null;
 }
 
 export const GameOverlays: React.FC<GameOverlaysProps> = ({
@@ -29,6 +33,9 @@ export const GameOverlays: React.FC<GameOverlaysProps> = ({
   onResume,
   onOpenShop,
   onOpenNotes,
+  onWatchAdRevive,
+  adLoading,
+  adFeedback,
 }) => {
   const hero = getHeroDef(hud.inventory.loadout.hero);
   const weapon = getWeaponDef(hud.inventory.loadout.weapon);
@@ -272,8 +279,32 @@ export const GameOverlays: React.FC<GameOverlaysProps> = ({
             <div className="space-y-2.5">
               <button
                 type="button"
+                onClick={onWatchAdRevive}
+                disabled={adLoading}
+                className="w-full min-h-[52px] rounded-xl bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 active:scale-[0.98] text-slate-950 font-bold text-sm tracking-wide inline-flex items-center justify-center gap-2 transition-all whitespace-nowrap px-3"
+              >
+                <PlayCircle className="w-5 h-5 shrink-0" />
+                <span>
+                  {adLoading ? 'Loading Rewarded Ad...' : 'Watch Ad (+100 Gold / Revive)'}
+                </span>
+              </button>
+
+              {adFeedback && (
+                <div
+                  className={`rounded-xl px-3 py-2 text-xs text-left ${
+                    adFeedback.kind === 'success'
+                      ? 'bg-emerald-950/80 text-emerald-200 border border-emerald-500/35'
+                      : 'bg-rose-950/80 text-rose-200 border border-rose-500/35'
+                  }`}
+                >
+                  {adFeedback.text}
+                </div>
+              )}
+
+              <button
+                type="button"
                 onClick={onStart}
-                className="w-full min-h-[52px] rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-[0.98] text-slate-950 font-display font-extrabold text-base tracking-wide inline-flex items-center justify-center gap-2 transition-all"
+                className="w-full min-h-[50px] rounded-xl bg-amber-500 hover:bg-amber-400 active:scale-[0.98] text-slate-950 font-display font-extrabold text-base tracking-wide inline-flex items-center justify-center gap-2 transition-all"
               >
                 <RotateCcw className="w-5 h-5" />
                 <span>Defend Again</span>

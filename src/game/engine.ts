@@ -779,6 +779,57 @@ export class ArcherGameEngine {
     return true;
   }
 
+  public grantAdGoldReward(amount = 100): void {
+    this.sound.unlock();
+    this.gold += amount;
+    this.sound.playUpgrade();
+    this.spawnBurst(BOW_ORIGIN, 0xffd23f, 20, 6.2);
+    this.emitFloatingTextAtWorld(
+      new THREE.Vector3(0, 5.8, CASTLE_Z - 1.4),
+      `+${amount}g AD REWARD`,
+      'gold',
+    );
+    this.emitHud();
+  }
+
+  public reviveCastleFromAd(bonusGold = 100): boolean {
+    if (this.phase !== 'gameover') return false;
+    this.sound.unlock();
+
+    this.phase = 'playing';
+    this.paused = false;
+    this.castleHp = Math.max(1, Math.round(this.castleMaxHp * 0.7));
+    this.gold += bonusGold;
+
+    // Clear enemy projectiles and knock back melee attackers away from the gate
+    for (const b of this.enemyBolts) {
+      this.scene.remove(b.mesh);
+      (b.mesh.material as THREE.Material).dispose();
+    }
+    this.enemyBolts = [];
+
+    for (const e of this.enemies) {
+      if (e.dead) continue;
+      if (e.rig.group.position.z > -4) {
+        e.rig.group.position.z = Math.max(-24, e.rig.group.position.z - 12);
+      }
+      e.frozenTimer = Math.max(e.frozenTimer, 2.5);
+      e.rig.iceShell.visible = true;
+    }
+
+    this.triggerImpactFlash(0xffd24c, 9);
+    this.spawnShockwave(new THREE.Vector3(0, 0.3, CASTLE_Z - 2.0), 0xffd24c, 36, 0.85);
+    this.spawnBurst(new THREE.Vector3(0, 3.0, CASTLE_Z - 1.8), 0x4ade80, 26, 7.2);
+    this.sound.playWaveClear();
+    this.emitFloatingTextAtWorld(
+      new THREE.Vector3(0, 5.2, CASTLE_Z - 1.5),
+      `REVIVED +${bonusGold}g!`,
+      'heal',
+    );
+    this.emitHud();
+    return true;
+  }
+
   public triggerSkill(id: SkillId): boolean {
     if (this.phase !== 'playing' || this.paused) return false;
     this.sound.unlock();
